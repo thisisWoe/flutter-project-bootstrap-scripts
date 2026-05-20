@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/services.dart' show rootBundle;
+
 typedef BootstrapLogCallback = void Function(String message);
 
 class BootstrapRequest {
@@ -217,19 +219,28 @@ class _BootstrapSession {
   }
 
   Future<String> _renderTemplateFile(String relativePath) async {
-    final root = await _resolveTemplatesRoot();
-    final templatePath = [
-      root,
-      ...relativePath.split('/'),
-    ].join(Platform.pathSeparator);
-    final templateFile = File(templatePath);
-    if (!await templateFile.exists()) {
-      _fail('Template render failed: template was not found: $templatePath');
-    }
+    final assetPath = 'assets/templates/$relativePath';
 
-    var contents = await templateFile.readAsString();
-    contents = contents.replaceAll('__PROJECT_NAME__', flutterProjectName);
-    return contents;
+    try {
+      var contents = await rootBundle.loadString(assetPath);
+      contents = contents.replaceAll('__PROJECT_NAME__', flutterProjectName);
+      return contents;
+    } catch (_) {
+      final root = await _resolveTemplatesRoot();
+      final templatePath = [
+        root,
+        ...relativePath.split('/'),
+      ].join(Platform.pathSeparator);
+
+      final templateFile = File(templatePath);
+      if (!await templateFile.exists()) {
+        _fail('Template render failed: template was not found: $templatePath');
+      }
+
+      var contents = await templateFile.readAsString();
+      contents = contents.replaceAll('__PROJECT_NAME__', flutterProjectName);
+      return contents;
+    }
   }
 
   Future<String> _resolveTemplatesRoot() async {
@@ -961,55 +972,91 @@ linter:
 
   Future<void> _ensureFlutterLocalizations(File pubspecFile) async {
     final contents = await pubspecFile.readAsString();
-    if (RegExp(
-      r'^[ \t]*flutter_localizations:[ \t]*$',
-      multiLine: true,
-    ).hasMatch(contents)) {
+    final newline = _detectNewline(contents);
+    final lines = const LineSplitter().convert(contents);
+
+    if (lines.any(
+      (line) => RegExp(r'^[ \t]*flutter_localizations:[ \t]*$').hasMatch(line),
+    )) {
       return;
     }
 
-    final lines = contents.split('\n');
     final updatedLines = <String>[];
     var inserted = false;
+
     for (final line in lines) {
       updatedLines.add(line);
+
       if (!inserted && RegExp(r'^[ \t]*dependencies:[ \t]*$').hasMatch(line)) {
         updatedLines.add('  flutter_localizations:');
         updatedLines.add('    sdk: flutter');
         inserted = true;
       }
     }
-    await pubspecFile.writeAsString(updatedLines.join('\n'));
+
+    if (!inserted) {
+      _fail(
+        'Architecture scaffold step failed: dependencies section was not found in pubspec.yaml.',
+      );
+    }
+
+    await pubspecFile.writeAsString('${updatedLines.join(newline)}$newline');
   }
 
   Future<void> _ensureFlutterGenerate(File pubspecFile) async {
     final contents = await pubspecFile.readAsString();
+    final newline = _detectNewline(contents);
+    final lines = const LineSplitter().convert(contents);
+
     var inFlutter = false;
-    for (final line in contents.split('\n')) {
+
+    for (final line in lines) {
       if (RegExp(r'^flutter:[ \t]*$').hasMatch(line)) {
         inFlutter = true;
         continue;
       }
+
       if (RegExp(r'^\S').hasMatch(line)) {
         inFlutter = false;
       }
+
       if (inFlutter &&
           RegExp(r'^[ \t]+generate:[ \t]*true[ \t]*$').hasMatch(line)) {
         return;
       }
     }
 
-    final lines = contents.split('\n');
     final updatedLines = <String>[];
     var inserted = false;
+
     for (final line in lines) {
       updatedLines.add(line);
+
       if (!inserted && RegExp(r'^flutter:[ \t]*$').hasMatch(line)) {
         updatedLines.add('  generate: true');
         inserted = true;
       }
     }
-    await pubspecFile.writeAsString(updatedLines.join('\n'));
+
+    if (!inserted) {
+      _fail(
+        'Architecture scaffold step failed: flutter section was not found in pubspec.yaml.',
+      );
+    }
+
+    await pubspecFile.writeAsString('${updatedLines.join(newline)}$newline');
+  }
+
+  String _detectNewline(String contents) {
+    if (contents.contains('\r\n')) {
+      return '\r\n';
+    }
+
+    if (contents.contains('\r')) {
+      return '\r';
+    }
+
+    return '\n';
   }
 
   Future<void> _writeFeatureScaffold(String feature) async {

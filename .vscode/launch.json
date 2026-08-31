@@ -2,46 +2,25 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Flutter dev macOS",
+      "name": "Flutter macOS",
       "request": "launch",
       "type": "dart",
       "deviceId": "macos",
-      "program": "lib/entrypoints/dev/main.dart"
+      "program": "lib/main.dart"
     },
     {
-      "name": "Flutter prod macOS",
-      "request": "launch",
-      "type": "dart",
-      "deviceId": "macos",
-      "program": "lib/entrypoints/prod/main.dart"
-    },
-    {
-      "name": "Flutter dev Linux",
+      "name": "Flutter Linux",
       "request": "launch",
       "type": "dart",
       "deviceId": "linux",
-      "program": "lib/entrypoints/dev/main.dart"
+      "program": "lib/main.dart"
     },
     {
-      "name": "Flutter prod Linux",
-      "request": "launch",
-      "type": "dart",
-      "deviceId": "linux",
-      "program": "lib/entrypoints/prod/main.dart"
-    },
-    {
-      "name": "Flutter dev Windows",
+      "name": "Flutter Windows",
       "request": "launch",
       "type": "dart",
       "deviceId": "windows",
-      "program": "lib/entrypoints/dev/main.dart"
-    },
-    {
-      "name": "Flutter prod Windows",
-      "request": "launch",
-      "type": "dart",
-      "deviceId": "windows",
-      "program": "lib/entrypoints/prod/main.dart"
+      "program": "lib/main.dart"
     }
   ]
 }

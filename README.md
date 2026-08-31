@@ -54,11 +54,11 @@ fvm use 3.47.2
 
 #### VS Code Flutter SDK path
 
-`flutter_launcher/.vscode/settings.json` already points `dart.flutterSdkPath` to `.fvm/flutter_sdk`, so the IDE picks up the version selected by `fvm use`. If VS Code still complains, reload the window (`Developer: Reload Window`).
+`.vscode/settings.json` already points `dart.flutterSdkPath` to `.fvm/flutter_sdk`, so the IDE picks up the version selected by `fvm use`. If VS Code still complains, reload the window (`Developer: Reload Window`).
 
-#### Known issue: `prod` target on Linux with Flutter 3.47.x
+#### Known issue: missing `native_assets` on Linux with Flutter 3.47.x
 
-`flutter build linux --target=lib/entrypoints/prod/main.dart --release` fails on Flutter 3.47.x with:
+`flutter build linux --release` ends with a non-fatal CMake error on Flutter 3.47.x:
 
 ```
 CMake Error at cmake_install.cmake:160 (file):
@@ -66,18 +66,14 @@ CMake Error at cmake_install.cmake:160 (file):
   No such file or directory.
 ```
 
-The generated `prod` entrypoint does not produce native assets on Linux, so CMake cannot copy a missing directory. Workarounds, in order of preference:
+This project has no native assets, so the directory does not exist; the install step fails but the bundle is still produced. Workarounds, in order of preference:
 
-1. Use the `dev` entrypoint for Linux builds:
-   ```bash
-   fvm flutter build linux --target=lib/entrypoints/dev/main.dart --release
-   ```
+1. Ignore the error — the bundle is at `build/linux/x64/release/bundle/flutter_launcher` and is fully functional.
 2. Pin an older Flutter version where the issue does not reproduce:
    ```bash
    fvm install 3.32.5
    fvm use 3.32.5
    ```
-3. Patch `prod/main.dart` so it depends on a package that produces native assets, then rebuild.
 
 #### Permissions error on first build
 
@@ -85,7 +81,7 @@ On a fresh checkout you may see `Permission denied` while CMake tries to copy th
 
 ```bash
 rm -rf build/
-fvm flutter build linux --target=lib/entrypoints/dev/main.dart --release
+fvm flutter build linux --release
 ```
 
 #### Verify the bundle
@@ -104,36 +100,20 @@ Run it with:
 
 ## Run
 
-Development entrypoint:
-
 ```bash
-fvm flutter run -d macos -t lib/entrypoints/dev/main.dart
+fvm flutter run -d macos
+fvm flutter run -d linux
+fvm flutter run -d windows
 ```
 
-Production-like entrypoint:
-
-```bash
-fvm flutter run -d macos -t lib/entrypoints/prod/main.dart
-```
-
-Replace `macos` with `linux` or `windows` when running on those platforms.
+The app entrypoint is `lib/main.dart`. Replace `macos` with `linux` or `windows` when running on those platforms.
 
 ## Build
 
-Prod build commands:
-
 ```bash
-fvm flutter build macos -t lib/entrypoints/prod/main.dart
-fvm flutter build linux -t lib/entrypoints/prod/main.dart
-fvm flutter build windows -t lib/entrypoints/prod/main.dart
-```
-
-Dev build commands:
-
-```bash
-fvm flutter build macos -t lib/entrypoints/dev/main.dart
-fvm flutter build linux -t lib/entrypoints/dev/main.dart
-fvm flutter build windows -t lib/entrypoints/dev/main.dart
+fvm flutter build macos --release
+fvm flutter build linux --release
+fvm flutter build windows --release
 ```
 
 Desktop builds must be executed on the corresponding operating system:

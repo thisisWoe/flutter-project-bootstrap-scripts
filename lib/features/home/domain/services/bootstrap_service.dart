@@ -1083,16 +1083,12 @@ linter:
       await _writeFeatureScaffold(feature);
     }
 
-    for (final environment in environmentNames) {
-      final entrypointPath = _joinPath(
-        repoRoot!,
-        'lib',
-        'entrypoints',
-        environment,
-        'main.dart',
-      );
-      await _writeFile(entrypointPath, _entrypointDart(environment));
-    }
+    final entrypointPath = _joinPath(
+      repoRoot!,
+      'lib',
+      'main.dart',
+    );
+    await _writeFile(entrypointPath, _entrypointDart('dev'));
 
     await _removeGeneratedFlutterScaffoldArtifacts();
 
@@ -2533,19 +2529,13 @@ Future<void> main() async {
     final buffer = StringBuffer()
       ..writeln('{')
       ..writeln('  "version": "0.2.0",')
-      ..writeln('  "configurations": [');
-    for (var index = 0; index < environmentNames.length; index++) {
-      final environment = environmentNames[index];
-      buffer.writeln('    {');
-      buffer.writeln('      "name": "Flutter $environment",');
-      buffer.writeln('      "request": "launch",');
-      buffer.writeln('      "type": "dart",');
-      buffer.write(
-        '      "program": "lib/entrypoints/$environment/main.dart"\n',
-      );
-      buffer.writeln(index < environmentNames.length - 1 ? '    },' : '    }');
-    }
-    buffer
+      ..writeln('  "configurations": [')
+      ..writeln('    {')
+      ..writeln('      "name": "Flutter",')
+      ..writeln('      "request": "launch",')
+      ..writeln('      "type": "dart",')
+      ..writeln('      "program": "lib/main.dart"')
+      ..writeln('    }')
       ..writeln('  ]')
       ..writeln('}');
     return buffer.toString();
@@ -2554,8 +2544,8 @@ Future<void> main() async {
   String _jetbrainsRunConfiguration(String environment) =>
       '''
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="Flutter $environment" type="FlutterRunConfigurationType" factoryName="Flutter">
-    <option name="filePath" value="\$PROJECT_DIR\$/lib/entrypoints/$environment/main.dart" />
+  <configuration default="false" name="Flutter" type="FlutterRunConfigurationType" factoryName="Flutter">
+    <option name="filePath" value="\$PROJECT_DIR\$/lib/main.dart" />
     <method v="2" />
   </configuration>
 </component>

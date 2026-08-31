@@ -17,16 +17,10 @@
       }
     },
     {
-      "label": "build linux dev",
+      "label": "build linux debug",
       "type": "shell",
       "command": "fvm",
-      "args": [
-        "flutter",
-        "build",
-        "linux",
-        "--target=lib/entrypoints/dev/main.dart",
-        "--debug"
-      ],
+      "args": ["flutter", "build", "linux", "--debug"],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -42,16 +36,10 @@
       }
     },
     {
-      "label": "build linux prod",
+      "label": "build linux release",
       "type": "shell",
       "command": "fvm",
-      "args": [
-        "flutter",
-        "build",
-        "linux",
-        "--target=lib/entrypoints/prod/main.dart",
-        "--release"
-      ],
+      "args": ["flutter", "build", "linux", "--release"],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -67,16 +55,10 @@
       }
     },
     {
-      "label": "build macos dev",
+      "label": "build macos debug",
       "type": "shell",
       "command": "fvm",
-      "args": [
-        "flutter",
-        "build",
-        "macos",
-        "--target=lib/entrypoints/dev/main.dart",
-        "--debug"
-      ],
+      "args": ["flutter", "build", "macos", "--debug"],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -92,16 +74,10 @@
       }
     },
     {
-      "label": "build macos prod",
+      "label": "build macos release",
       "type": "shell",
       "command": "fvm",
-      "args": [
-        "flutter",
-        "build",
-        "macos",
-        "--target=lib/entrypoints/prod/main.dart",
-        "--release"
-      ],
+      "args": ["flutter", "build", "macos", "--release"],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -117,16 +93,10 @@
       }
     },
     {
-      "label": "build windows dev",
+      "label": "build windows debug",
       "type": "shell",
       "command": "fvm",
-      "args": [
-        "flutter",
-        "build",
-        "windows",
-        "--target=lib/entrypoints/dev/main.dart",
-        "--debug"
-      ],
+      "args": ["flutter", "build", "windows", "--debug"],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -142,16 +112,10 @@
       }
     },
     {
-      "label": "build windows prod",
+      "label": "build windows release",
       "type": "shell",
       "command": "fvm",
-      "args": [
-        "flutter",
-        "build",
-        "windows",
-        "--target=lib/entrypoints/prod/main.dart",
-        "--release"
-      ],
+      "args": ["flutter", "build", "windows", "--release"],
       "options": {
         "cwd": "${workspaceFolder}"
       },

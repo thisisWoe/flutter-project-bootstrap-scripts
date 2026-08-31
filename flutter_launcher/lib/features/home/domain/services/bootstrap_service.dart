@@ -585,6 +585,112 @@ class _BootstrapSession {
     return null;
   }
 
+  /// Returns a (command, baseArgs) pair for invoking Flutter commands.
+  /// Tries `fvm flutter` first, then falls back to a Flutter SDK inside the
+  /// FVM cache (~/.fvm/versions), then to `flutter` on PATH.
+  Future<({String command, List<String> baseArgs})?>
+      _resolveFlutterInvocation({String? workingDirectory}) async {
+    if (workingDirectory != null && workingDirectory.isNotEmpty) {
+      try {
+        final fvmInWorkdir = await _resolveCommandPathInDir(
+          'fvm',
+          workingDirectory,
+        );
+        if (fvmInWorkdir != null) {
+          final probe = await _runShellCommandCapture(
+            'cd "${_shellEscape(workingDirectory)}" && "$fvmInWorkdir" flutter --version',
+          );
+          if (probe.exitCode == 0) {
+            return (command: fvmInWorkdir, baseArgs: <String>['flutter']);
+          }
+        }
+      } catch (_) {}
+    }
+
+    final fvmPath = await _resolveCommandPath('fvm');
+    if (fvmPath != null) {
+      try {
+        final probe = await _runShellCommandCapture(
+          '"$fvmPath" flutter --version',
+        );
+        if (probe.exitCode == 0) {
+          return (command: fvmPath, baseArgs: <String>['flutter']);
+        }
+      } catch (_) {}
+    }
+
+    final cacheRoots = <String>[
+      Platform.environment['FVM_CACHE_ROOT'] ?? '',
+      Platform.environment['HOME'] == null
+          ? ''
+          : '${Platform.environment['HOME']}/.fvm/versions',
+      Platform.environment['USERPROFILE'] == null
+          ? ''
+          : '${Platform.environment['USERPROFILE']}\\.fvm\\versions',
+    ].where((p) => p.isNotEmpty).toList();
+
+    final preferred = <String>[
+      if (Platform.isWindows) 'flutter.bat' else 'flutter',
+    ];
+
+    for (final root in cacheRoots) {
+      for (final version in const ['stable', '3.47.2', '3.32.5', '3.32.4']) {
+        final candidate = _joinPath(root, version, 'bin', preferred.first);
+        if (await FileSystemEntity.type(candidate) !=
+            FileSystemEntityType.notFound) {
+          return (command: candidate, baseArgs: <String>[]);
+        }
+      }
+      try {
+        final entries = await Directory(root).list(followLinks: false).toList();
+        for (final entry in entries) {
+          if (entry is Directory) {
+            for (final name in preferred) {
+              final candidate = _joinPath(entry.path, 'bin', name);
+              if (await FileSystemEntity.type(candidate) !=
+                  FileSystemEntityType.notFound) {
+                return (command: candidate, baseArgs: <String>[]);
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    final flutterOnPath = await _resolveCommandPath('flutter');
+    if (flutterOnPath != null) {
+      return (command: flutterOnPath, baseArgs: <String>[]);
+    }
+
+    return null;
+  }
+
+  Future<String?> _resolveCommandPathInDir(
+    String command,
+    String dir,
+  ) async {
+    try {
+      final probe = Platform.isWindows
+          ? await Process.run(
+              'where',
+              [command],
+              runInShell: true,
+              workingDirectory: dir,
+            )
+          : await Process.run(
+              'sh',
+              ['-c', 'cd "${_shellEscape(dir)}" && command -v ${_shellEscape(command)}'],
+            );
+      if (probe.exitCode == 0) {
+        final lines = LineSplitter.split(probe.stdout.toString().trim()).toList();
+        if (lines.isNotEmpty) {
+          return lines.first;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   void _confirmAppleRenameReadiness() {
     final needsApple =
         targetPlatforms.contains('ios') || targetPlatforms.contains('macos');
@@ -690,19 +796,42 @@ class _BootstrapSession {
       );
     }
 
+    final flutter = await _resolveFlutterInvocation(workingDirectory: repoRoot);
+    if (flutter == null) {
+      _fail(
+        'Dependency step failed: no working Flutter command was found.\n'
+        'Make sure FVM is installed and a Flutter SDK is available, then rerun this program.',
+      );
+    }
+    _log('Resolved Flutter command: ${flutter.command} '
+        '${flutter.baseArgs.join(' ')}'.trim());
+
     _log('dependencies');
     await _runCommand(
-      'Running: fvm flutter pub add ${BootstrapService._runtimeDependencies.join(' ')}',
-      'fvm',
-      ['flutter', 'pub', 'add', ...BootstrapService._runtimeDependencies],
+      'Running: ${flutter.command} ${flutter.baseArgs.join(' ')} '
+      'pub add ${BootstrapService._runtimeDependencies.join(' ')}'.trim(),
+      flutter.command,
+      [
+        ...flutter.baseArgs,
+        'pub',
+        'add',
+        ...BootstrapService._runtimeDependencies,
+      ],
       workingDirectory: repoRoot!,
       failureMessage:
           'Dependency step failed while adding runtime dependencies.',
     );
     await _runCommand(
-      'Running: fvm flutter pub add --dev ${BootstrapService._devDependencies.join(' ')}',
-      'fvm',
-      ['flutter', 'pub', 'add', '--dev', ...BootstrapService._devDependencies],
+      'Running: ${flutter.command} ${flutter.baseArgs.join(' ')} '
+      'pub add --dev ${BootstrapService._devDependencies.join(' ')}'.trim(),
+      flutter.command,
+      [
+        ...flutter.baseArgs,
+        'pub',
+        'add',
+        '--dev',
+        ...BootstrapService._devDependencies,
+      ],
       workingDirectory: repoRoot!,
       failureMessage: 'Dependency step failed while adding dev dependencies.',
     );
@@ -1185,23 +1314,33 @@ class ${featureClass}Page extends StatelessWidget {
       );
     }
 
+    final flutter = await _resolveFlutterInvocation(workingDirectory: repoRoot);
+    if (flutter == null) {
+      _fail(
+        'Validation step failed: no working Flutter command was found.\n'
+        'Make sure FVM is installed and a Flutter SDK is available, then rerun this program.',
+      );
+    }
+    _log('Resolved Flutter command: ${flutter.command} '
+        '${flutter.baseArgs.join(' ')}'.trim());
+
     _log('validation');
     await _removeGeneratedFlutterScaffoldArtifacts();
     await _runCommand(
-      'Running: fvm flutter pub get',
-      'fvm',
-      ['flutter', 'pub', 'get'],
+      'Running: ${flutter.command} ${flutter.baseArgs.join(' ')} pub get'.trim(),
+      flutter.command,
+      [...flutter.baseArgs, 'pub', 'get'],
       workingDirectory: repoRoot!,
       failureMessage:
-          'Validation step failed while running fvm flutter pub get.',
+          'Validation step failed while running ${flutter.command} pub get.',
     );
     await _runCommand(
-      'Running: fvm flutter analyze',
-      'fvm',
-      ['flutter', 'analyze'],
+      'Running: ${flutter.command} ${flutter.baseArgs.join(' ')} analyze'.trim(),
+      flutter.command,
+      [...flutter.baseArgs, 'analyze'],
       workingDirectory: repoRoot!,
       failureMessage:
-          'Validation step failed while running fvm flutter analyze.',
+          'Validation step failed while running ${flutter.command} analyze.',
     );
     _log('Validation completed successfully.');
   }

@@ -193,6 +193,74 @@ if errorlevel 1 (
 echo FVM stable channel is ready.
 exit /b 0
 
+:resolve_flutter_command
+rem %~1 = working directory (may be empty)
+rem Echoes a Flutter command prefix to stdout: "fvm flutter", a full path, or "flutter".
+set "RFL_WORKDIR=%~1"
+set "RFL_CMD="
+
+if defined RFL_WORKDIR (
+  if exist "%RFL_WORKDIR%" (
+    pushd "%RFL_WORKDIR%" >nul 2>&1
+    if not errorlevel 1 (
+      where fvm >nul 2>&1
+      if not errorlevel 1 (
+        call fvm flutter --version >nul 2>&1
+        if not errorlevel 1 (
+          set "RFL_CMD=fvm flutter"
+          popd >nul 2>&1
+          echo !RFL_CMD!
+          exit /b 0
+        )
+      )
+      popd >nul 2>&1
+    )
+  )
+)
+
+where fvm >nul 2>&1
+if not errorlevel 1 (
+  call fvm flutter --version >nul 2>&1
+  if not errorlevel 1 (
+    set "RFL_CMD=fvm flutter"
+    echo !RFL_CMD!
+    exit /b 0
+  )
+)
+
+if defined FVM_CACHE_ROOT (
+  set "RFL_CACHE=%FVM_CACHE_ROOT%"
+) else (
+  if defined USERPROFILE (
+    set "RFL_CACHE=!USERPROFILE!\.fvm\versions"
+  ) else (
+    set "RFL_CACHE=%USERPROFILE%\.fvm\versions"
+  )
+)
+if exist "!RFL_CACHE!" (
+  for %%P in (
+    "!RFL_CACHE!\stable\bin\flutter.bat"
+    "!RFL_CACHE!\3.47.2\bin\flutter.bat"
+    "!RFL_CACHE!\3.32.5\bin\flutter.bat"
+    "!RFL_CACHE!\3.32.4\bin\flutter.bat"
+  ) do (
+    if exist %%P (
+      set "RFL_CMD=%%P"
+      echo !RFL_CMD!
+      exit /b 0
+    )
+  )
+)
+
+where flutter >nul 2>&1
+if not errorlevel 1 (
+  set "RFL_CMD=flutter"
+  echo !RFL_CMD!
+  exit /b 0
+)
+
+exit /b 1
+
 :confirm_apple_rename_readiness
 set "apple_needed=0"
 if not "!target_platforms:ios=!"=="!target_platforms!" set "apple_needed=1"
@@ -279,15 +347,25 @@ if errorlevel 1 (
   exit /b 1
 )
 
-call fvm flutter pub add dio shared_preferences get go_router intl flutter_displaymode stack_trace skeletonizer url_launcher device_info_plus package_info_plus
+call :resolve_flutter_command "!repo_root!"
+set "FLUTTER_CMD=!RFL_CMD!"
+if errorlevel 1 (
+  popd >nul
+  echo Dependency step failed: no working Flutter command was found.
+  echo Make sure FVM is installed and a Flutter SDK is available, then rerun this script.
+  exit /b 1
+)
+echo Resolved Flutter command: !FLUTTER_CMD!
+
+call !FLUTTER_CMD! pub add dio shared_preferences get go_router intl flutter_displaymode stack_trace skeletonizer url_launcher device_info_plus package_info_plus
 if errorlevel 1 (
   popd >nul
   echo Dependency step failed while adding runtime dependencies.
   exit /b 1
 )
 
-echo Running: fvm flutter pub add --dev flutter_native_splash flutter_launcher_icons flutter_lints
-call fvm flutter pub add --dev flutter_native_splash flutter_launcher_icons flutter_lints
+echo Running: !FLUTTER_CMD! pub add --dev flutter_native_splash flutter_launcher_icons flutter_lints
+call !FLUTTER_CMD! pub add --dev flutter_native_splash flutter_launcher_icons flutter_lints
 if errorlevel 1 (
   popd >nul
   echo Dependency step failed while adding dev dependencies.
@@ -1201,19 +1279,28 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Running: fvm flutter pub get
-call fvm flutter pub get
+call :resolve_flutter_command "!repo_root!"
+set "FLUTTER_CMD=!RFL_CMD!"
 if errorlevel 1 (
   popd >nul
-  echo Validation step failed while running fvm flutter pub get.
+  echo Validation step failed: no working Flutter command was found.
+  exit /b 1
+)
+echo Resolved Flutter command: !FLUTTER_CMD!
+
+echo Running: !FLUTTER_CMD! pub get
+call !FLUTTER_CMD! pub get
+if errorlevel 1 (
+  popd >nul
+  echo Validation step failed while running !FLUTTER_CMD! pub get.
   exit /b 1
 )
 
-echo Running: fvm flutter analyze
-call fvm flutter analyze
+echo Running: !FLUTTER_CMD! analyze
+call !FLUTTER_CMD! analyze
 if errorlevel 1 (
   popd >nul
-  echo Validation step failed while running fvm flutter analyze.
+  echo Validation step failed while running !FLUTTER_CMD! analyze.
   exit /b 1
 )
 

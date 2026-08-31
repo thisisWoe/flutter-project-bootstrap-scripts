@@ -113,6 +113,63 @@ run_fvm_setup() {
   return 0
 }
 
+# Resolve a working Flutter command prefix for a given directory.
+# FVM config can be missing in a freshly created project, so this function
+# tries FVM first, then falls back to the FVM cache (~/.fvm/versions), then
+# to a flutter already on PATH. The result is echoed as a single word that
+# can be used as a command prefix (e.g. "fvm flutter", "/path/to/flutter").
+resolve_flutter_command() {
+  local workdir="${1:-}"
+
+  if [[ -n "$workdir" ]]; then
+    if pushd "$workdir" >/dev/null 2>&1; then
+      if command -v fvm >/dev/null 2>&1; then
+        if fvm flutter --version >/dev/null 2>&1; then
+          popd >/dev/null 2>&1 || true
+          echo "fvm flutter"
+          return 0
+        fi
+      fi
+      popd >/dev/null 2>&1 || true
+    fi
+  fi
+
+  if command -v fvm >/dev/null 2>&1; then
+    if fvm flutter --version >/dev/null 2>&1; then
+      echo "fvm flutter"
+      return 0
+    fi
+  fi
+
+  local cache_root="${FVM_CACHE_ROOT:-$HOME/.fvm/versions}"
+  if [[ -d "$cache_root" ]]; then
+    local candidate
+    for candidate in \
+      "$cache_root/stable/bin/flutter" \
+      "$cache_root/3.47.2/bin/flutter" \
+      "$cache_root/3.32.5/bin/flutter" \
+      "$cache_root/3.32.4/bin/flutter"; do
+      if [[ -x "$candidate" ]]; then
+        echo "$candidate"
+        return 0
+      fi
+    done
+    local found
+    found="$(find "$cache_root" -mindepth 2 -maxdepth 2 -type f -name flutter -executable 2>/dev/null | head -n 1)"
+    if [[ -n "$found" ]]; then
+      echo "$found"
+      return 0
+    fi
+  fi
+
+  if command -v flutter >/dev/null 2>&1; then
+    echo "flutter"
+    return 0
+  fi
+
+  return 1
+}
+
 confirm_apple_rename_readiness() {
   case " $target_platforms " in
     *" ios "*|*" macos "*)
@@ -185,15 +242,27 @@ run_add_dependencies() {
     return 1
   fi
 
-  echo "Running: fvm flutter pub add dio shared_preferences get go_router intl flutter_displaymode stack_trace skeletonizer url_launcher device_info_plus package_info_plus"
-  if ! fvm flutter pub add dio shared_preferences get go_router intl flutter_displaymode stack_trace skeletonizer url_launcher device_info_plus package_info_plus; then
+  local flutter_cmd=""
+  if ! flutter_cmd="$(resolve_flutter_command "$repo_root")"; then
+    popd >/dev/null
+    echo "Dependency step failed: no working Flutter command was found." >&2
+    echo "Make sure FVM is installed and a Flutter SDK is available, then rerun this script." >&2
+    return 1
+  fi
+
+  echo "Resolved Flutter command: $flutter_cmd"
+
+  echo "Running: $flutter_cmd pub add dio shared_preferences get go_router intl flutter_displaymode stack_trace skeletonizer url_launcher device_info_plus package_info_plus"
+  # shellcheck disable=SC2086
+  if ! $flutter_cmd pub add dio shared_preferences get go_router intl flutter_displaymode stack_trace skeletonizer url_launcher device_info_plus package_info_plus; then
     popd >/dev/null
     echo "Dependency step failed while adding runtime dependencies." >&2
     return 1
   fi
 
-  echo "Running: fvm flutter pub add --dev flutter_native_splash flutter_launcher_icons flutter_lints"
-  if ! fvm flutter pub add --dev flutter_native_splash flutter_launcher_icons flutter_lints; then
+  echo "Running: $flutter_cmd pub add --dev flutter_native_splash flutter_launcher_icons flutter_lints"
+  # shellcheck disable=SC2086
+  if ! $flutter_cmd pub add --dev flutter_native_splash flutter_launcher_icons flutter_lints; then
     popd >/dev/null
     echo "Dependency step failed while adding dev dependencies." >&2
     return 1
@@ -1512,17 +1581,28 @@ run_validation() {
     return 1
   fi
 
-  echo "Running: fvm flutter pub get"
-  if ! fvm flutter pub get; then
+  local flutter_cmd=""
+  if ! flutter_cmd="$(resolve_flutter_command "$repo_root")"; then
     popd >/dev/null
-    echo "Validation step failed while running fvm flutter pub get." >&2
+    echo "Validation step failed: no working Flutter command was found." >&2
     return 1
   fi
 
-  echo "Running: fvm flutter analyze"
-  if ! fvm flutter analyze; then
+  echo "Resolved Flutter command: $flutter_cmd"
+
+  echo "Running: $flutter_cmd pub get"
+  # shellcheck disable=SC2086
+  if ! $flutter_cmd pub get; then
     popd >/dev/null
-    echo "Validation step failed while running fvm flutter analyze." >&2
+    echo "Validation step failed while running $flutter_cmd pub get." >&2
+    return 1
+  fi
+
+  echo "Running: $flutter_cmd analyze"
+  # shellcheck disable=SC2086
+  if ! $flutter_cmd analyze; then
+    popd >/dev/null
+    echo "Validation step failed while running $flutter_cmd analyze." >&2
     return 1
   fi
 

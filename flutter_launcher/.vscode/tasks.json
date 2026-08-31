@@ -1,0 +1,188 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "flutter pub get",
+      "type": "shell",
+      "command": "fvm",
+      "args": ["flutter", "pub", "get"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    },
+    {
+      "label": "build linux dev",
+      "type": "shell",
+      "command": "fvm",
+      "args": [
+        "flutter",
+        "build",
+        "linux",
+        "--target=lib/entrypoints/dev/main.dart",
+        "--debug"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    },
+    {
+      "label": "build linux prod",
+      "type": "shell",
+      "command": "fvm",
+      "args": [
+        "flutter",
+        "build",
+        "linux",
+        "--target=lib/entrypoints/prod/main.dart",
+        "--release"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "build macos dev",
+      "type": "shell",
+      "command": "fvm",
+      "args": [
+        "flutter",
+        "build",
+        "macos",
+        "--target=lib/entrypoints/dev/main.dart",
+        "--debug"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    },
+    {
+      "label": "build macos prod",
+      "type": "shell",
+      "command": "fvm",
+      "args": [
+        "flutter",
+        "build",
+        "macos",
+        "--target=lib/entrypoints/prod/main.dart",
+        "--release"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    },
+    {
+      "label": "build windows dev",
+      "type": "shell",
+      "command": "fvm",
+      "args": [
+        "flutter",
+        "build",
+        "windows",
+        "--target=lib/entrypoints/dev/main.dart",
+        "--debug"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    },
+    {
+      "label": "build windows prod",
+      "type": "shell",
+      "command": "fvm",
+      "args": [
+        "flutter",
+        "build",
+        "windows",
+        "--target=lib/entrypoints/prod/main.dart",
+        "--release"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    },
+    {
+      "label": "clean build",
+      "type": "shell",
+      "command": "fvm",
+      "args": ["flutter", "clean"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    }
+  ]
+}

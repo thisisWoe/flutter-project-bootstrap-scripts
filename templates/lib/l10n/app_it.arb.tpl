@@ -1,4 +1,0 @@
-{
-  "@@locale": "it",
-  "appTitle": "App"
-}

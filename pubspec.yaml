@@ -76,10 +76,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # assets:
-  #   - assets/templates/lib/core/styles/app_colors.dart.tpl
-  #   - assets/templates/lib/core/styles/app_base_theme.dart.tpl
-  #   - assets/templates/lib/core/styles/app_breakpoints.dart.tpl
+  assets:
+    - assets/templates/lib/core/styles/app_colors.dart.tpl
+    - assets/templates/lib/core/styles/app_base_theme.dart.tpl
+    - assets/templates/lib/core/styles/app_breakpoints.dart.tpl
 
   # To add assets to your application, add an assets section, like this:
   # assets:

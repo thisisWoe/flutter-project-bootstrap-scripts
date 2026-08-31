@@ -173,9 +173,9 @@ class _BootstrapSession {
       _log('');
       _confirmAppleRenameReadiness();
       await _runCreateFlutterApp();
+      await _runAddDependencies();
       await _removeTransientFvmFilesFromTemp();
       await _runCopyIntoRepo();
-      await _runAddDependencies();
       await _runAnalysisOptions();
       await _runArchitectureScaffold();
       await _runIdeConfig();
@@ -624,6 +624,9 @@ class _BootstrapSession {
       Platform.environment['HOME'] == null
           ? ''
           : '${Platform.environment['HOME']}/.fvm/versions',
+      Platform.environment['HOME'] == null
+          ? ''
+          : '${Platform.environment['HOME']}/fvm/versions',
       Platform.environment['USERPROFILE'] == null
           ? ''
           : '${Platform.environment['USERPROFILE']}\\.fvm\\versions',
@@ -785,18 +788,19 @@ class _BootstrapSession {
   }
 
   Future<void> _runAddDependencies() async {
-    if (repoRoot == null) {
-      _fail('Dependency step failed: repository root is not available.');
+    if (tempDirectory == null) {
+      _fail('Dependency step failed: temporary workspace is not available.');
     }
 
-    final pubspecPath = _joinPath(repoRoot!, 'pubspec.yaml');
+    final pubspecPath = _joinPath(tempDirectory!, 'pubspec.yaml');
     if (!await File(pubspecPath).exists()) {
       _fail(
-        'Dependency step failed: pubspec.yaml was not found in the repository root.',
+        'Dependency step failed: pubspec.yaml was not found in the temporary workspace.',
       );
     }
 
-    final flutter = await _resolveFlutterInvocation(workingDirectory: repoRoot);
+    final flutter =
+        await _resolveFlutterInvocation(workingDirectory: tempDirectory);
     if (flutter == null) {
       _fail(
         'Dependency step failed: no working Flutter command was found.\n'
@@ -817,7 +821,7 @@ class _BootstrapSession {
         'add',
         ...BootstrapService._runtimeDependencies,
       ],
-      workingDirectory: repoRoot!,
+      workingDirectory: tempDirectory!,
       failureMessage:
           'Dependency step failed while adding runtime dependencies.',
     );
@@ -832,7 +836,7 @@ class _BootstrapSession {
         '--dev',
         ...BootstrapService._devDependencies,
       ],
-      workingDirectory: repoRoot!,
+      workingDirectory: tempDirectory!,
       failureMessage: 'Dependency step failed while adding dev dependencies.',
     );
     _log('Runtime and dev dependencies added.');
@@ -1083,12 +1087,16 @@ linter:
       await _writeFeatureScaffold(feature);
     }
 
-    final entrypointPath = _joinPath(
-      repoRoot!,
-      'lib',
-      'main.dart',
-    );
-    await _writeFile(entrypointPath, _entrypointDart('dev'));
+    for (final environment in environmentNames) {
+      final entrypointPath = _joinPath(
+        repoRoot!,
+        'lib',
+        'entrypoints',
+        environment,
+        'main.dart',
+      );
+      await _writeFile(entrypointPath, _entrypointDart(environment));
+    }
 
     await _removeGeneratedFlutterScaffoldArtifacts();
 
@@ -2529,13 +2537,19 @@ Future<void> main() async {
     final buffer = StringBuffer()
       ..writeln('{')
       ..writeln('  "version": "0.2.0",')
-      ..writeln('  "configurations": [')
-      ..writeln('    {')
-      ..writeln('      "name": "Flutter",')
-      ..writeln('      "request": "launch",')
-      ..writeln('      "type": "dart",')
-      ..writeln('      "program": "lib/main.dart"')
-      ..writeln('    }')
+      ..writeln('  "configurations": [');
+    for (var index = 0; index < environmentNames.length; index++) {
+      final environment = environmentNames[index];
+      buffer.writeln('    {');
+      buffer.writeln('      "name": "Flutter $environment",');
+      buffer.writeln('      "request": "launch",');
+      buffer.writeln('      "type": "dart",');
+      buffer.write(
+        '      "program": "lib/entrypoints/$environment/main.dart"\n',
+      );
+      buffer.writeln(index < environmentNames.length - 1 ? '    },' : '    }');
+    }
+    buffer
       ..writeln('  ]')
       ..writeln('}');
     return buffer.toString();
@@ -2544,8 +2558,8 @@ Future<void> main() async {
   String _jetbrainsRunConfiguration(String environment) =>
       '''
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="Flutter" type="FlutterRunConfigurationType" factoryName="Flutter">
-    <option name="filePath" value="\$PROJECT_DIR\$/lib/main.dart" />
+  <configuration default="false" name="Flutter $environment" type="FlutterRunConfigurationType" factoryName="Flutter">
+    <option name="filePath" value="\$PROJECT_DIR\$/lib/entrypoints/$environment/main.dart" />
     <method v="2" />
   </configuration>
 </component>

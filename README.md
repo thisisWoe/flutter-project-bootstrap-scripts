@@ -100,6 +100,8 @@ Run it with:
 
 ## Run
 
+The launcher is a desktop GUI that drives the bootstrap pipeline. Run it through Flutter during development:
+
 ```bash
 fvm flutter run -d macos
 fvm flutter run -d linux
@@ -122,12 +124,47 @@ Desktop builds must be executed on the corresponding operating system:
 - `linux` on Linux
 - `windows` on Windows
 
+After a successful build, the executable is at:
+
+- macOS: `build/macos/Build/Products/Release/flutter_launcher.app`
+- Linux: `build/linux/x64/release/bundle/flutter_launcher`
+- Windows: `build/windows/x64/runner/Release/flutter_launcher.exe`
+
+Run the Linux bundle directly with:
+
+```bash
+./build/linux/x64/release/bundle/flutter_launcher
+```
+
+## Usage
+
+The launcher is interactive. Once the window opens:
+
+1. Pick a **target folder** (an existing empty or placeholder-only directory where the new Flutter project will be scaffolded).
+2. Fill in the **project inputs**:
+   - project name (snake_case, used for the Dart package name and platform identifiers)
+   - app display name (the user-visible label)
+   - organization ID (reverse-DNS prefix for Android/iOS bundle IDs)
+   - target platforms (`android`, `ios`, `web`, `macos`, `linux`, `windows`)
+   - environments (one or more labels such as `dev`, `test`, `prod` — each becomes a separate entrypoint)
+   - router shape (`root` or `shell`)
+3. Start the bootstrap. A live log stream shows each step: preflight, FVM setup, `flutter create`, dependency installation, architecture scaffold, IDE config, validation.
+4. When the pipeline finishes, the target folder contains a ready-to-build Flutter project. The generated structure includes:
+
+   - `lib/entrypoints/<env>/main.dart` — one entrypoint per environment
+   - `lib/app.dart` and `lib/main.dart` — shared app bootstrap
+   - `lib/core/` — config, network, routing, theme, view models
+   - `lib/features/{onboarding,home,profile}/` — feature modules with bindings, controllers, pages
+   - `lib/l10n/` — localization files
+   - `.vscode/launch.json` — one VS Code debug configuration per environment
+   - `.idea/runConfigurations/flutter_<env>.xml` — one JetBrains run configuration per environment (only if `.idea/` exists)
+
 ## Build and run from VS Code
 
 The repository ships VS Code configurations in `.vscode/`:
 
-- `launch.json` — six debug configurations (dev/prod × macos/linux/windows). Open the Run and Debug panel and pick one to start the app with breakpoints.
-- `tasks.json` — eight shell tasks wrapping the build commands above (`build linux prod`, `build macos dev`, etc.). Run a task from the palette with `Ctrl+Shift+P` → "Tasks: Run Task".
+- `launch.json` — currently empty (`configurations: []`). Debug launch is handled by the task-based build flow instead.
+- `tasks.json` — eight shell tasks wrapping the build and maintenance commands (`flutter pub get`, `build linux debug`, `build linux release`, `build macos debug`, `build macos release`, `build windows debug`, `build windows release`, `clean build`). Run a task from the palette with `Ctrl+Shift+P` → "Tasks: Run Task".
 - `settings.json` — points `dart.flutterSdkPath` at `.fvm/flutter_sdk`, so the IDE uses the Flutter version pinned by `fvm use`.
 
-The default build task (`Ctrl+Shift+B`) is `build linux prod`. Switch it by editing `.vscode/tasks.json` and moving `isDefault: true` to another task entry.
+The default build task (`Ctrl+Shift+B`) is `build linux release`. Switch it by editing `.vscode/tasks.json` and moving `isDefault: true` to another task entry.

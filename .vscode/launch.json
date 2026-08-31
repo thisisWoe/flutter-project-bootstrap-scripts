@@ -1,26 +1,4 @@
 {
   "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Flutter macOS",
-      "request": "launch",
-      "type": "dart",
-      "deviceId": "macos",
-      "program": "lib/main.dart"
-    },
-    {
-      "name": "Flutter Linux",
-      "request": "launch",
-      "type": "dart",
-      "deviceId": "linux",
-      "program": "lib/main.dart"
-    },
-    {
-      "name": "Flutter Windows",
-      "request": "launch",
-      "type": "dart",
-      "deviceId": "windows",
-      "program": "lib/main.dart"
-    }
-  ]
+  "configurations": []
 }
